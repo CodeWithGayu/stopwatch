@@ -1,0 +1,942 @@
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171426">
+<title>TimeMaster — Make Every Second Count</title>
+<style>
+:root{
+  --bg:#171426;
+  --panel:rgba(34,29,52,.85);
+  --panel2:rgba(255,255,255,.07);
+  --text:#f8f5ff;
+  --muted:#b9b0cc;
+  --accent:#c49aff;
+  --accent-text:#21172f;
+  --good:#6ee7b7;
+  --warn:#fda4af;
+  --line:rgba(255,255,255,.13);
+  --shadow:0 22px 70px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;
+  background:var(--bg);
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
+  transition:background .35s ease,color .3s ease;
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:linear-gradient(135deg,rgba(10,8,20,.42),rgba(10,8,20,.16));
+  pointer-events:none;
+  z-index:-1;
+}
+body.light{
+  --panel:rgba(255,255,255,.88);
+  --panel2:rgba(30,20,50,.06);
+  --text:#29233a;
+  --muted:#675e75;
+  --accent:#7c4dff;
+  --accent-text:#ffffff;
+  --good:#059669;
+  --warn:#e11d48;
+  --line:rgba(40,30,60,.14);
+  --shadow:0 22px 70px rgba(55,40,75,.12);
+}
+body.light:before{background:rgba(255,255,255,.16)}
+
+/* Themes */
+body[data-theme="cute"]{background-image:radial-gradient(circle at 15% 20%,#ffd8e9 0 8%,transparent 28%),radial-gradient(circle at 85% 15%,#d9d0ff 0 10%,transparent 30%),linear-gradient(135deg,#f7cfe0,#d9d5ff 55%,#cceafa)}
+body[data-theme="colours"]{background-image:linear-gradient(125deg,#ff8a9b,#ffc66d 32%,#8adacb 64%,#8c9dff)}
+body[data-theme="gothic"]{background-image:radial-gradient(ellipse at 50% 0%,#49304f,#17121e 65%,#09090e)}
+body[data-theme="aesthetic"]{background-image:linear-gradient(135deg,#e9d8c8,#d8c7dc 50%,#b9c9c5)}
+body[data-theme="dark"]{background-image:radial-gradient(circle at 50% 0%,#302b49,#10101a 68%)}
+body[data-theme="motivated"]{background-image:linear-gradient(135deg,rgba(20,25,48,.15),rgba(20,25,48,.4)),linear-gradient(135deg,#f5a46a,#d96f69 45%,#4d557e)}
+
+.shell{width:min(940px,calc(100% - 32px));margin:0 auto;padding:28px 0 34px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--accent);color:var(--accent-text);font-size:24px;box-shadow:0 8px 25px rgba(0,0,0,.18)}
+h1{font-size:1.35rem;letter-spacing:-.04em;margin:0}
+.tagline{font-size:.7rem;color:var(--muted);letter-spacing:.15em;margin-top:3px}
+.status{font-size:.75rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:8px 14px;background:var(--panel);backdrop-filter:blur(12px);display:flex;align-items:center;gap:7px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status.running .status-dot{background:var(--good);box-shadow:0 0 8px var(--good)}
+.status.paused .status-dot{background:#fbbf24}
+
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:18px;padding:7px;border:1px solid var(--line);border-radius:18px;background:var(--panel);backdrop-filter:blur(18px)}
+.navbtn{border:0;border-radius:12px;padding:12px 6px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer;font-size:.88rem;transition:all .2s}
+.navbtn.active{background:var(--accent);color:var(--accent-text)}
+
+.card{border:1px solid var(--line);border-radius:25px;background:var(--panel);backdrop-filter:blur(20px);box-shadow:var(--shadow);padding:clamp(22px,4vw,36px);margin-bottom:16px}
+.eyebrow{text-align:center;color:var(--muted);font-size:.75rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.display{text-align:center;font-size:clamp(3.1rem,11vw,6.2rem);font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.06em;line-height:1.1;margin:18px 0 8px}
+.subdisplay{text-align:center;color:var(--muted);font-size:.9rem}
+
+/* Progress Ring */
+.ring-wrap{position:relative;width:min(310px,78vw);height:min(310px,78vw);margin:18px auto 6px;display:grid;place-items:center}
+.ring-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--line);stroke-width:6}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .12s linear,stroke .3s ease}
+.ring-fg.break-mode{stroke:var(--good)}
+.ring-inner{z-index:1;text-align:center}
+.ring-inner .display{font-size:clamp(2.4rem,8.5vw,3.9rem);margin:0}
+
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:24px}
+button{font:inherit}
+.action{border:1px solid var(--line);border-radius:13px;padding:12px 20px;background:var(--panel2);color:var(--text);font-weight:700;cursor:pointer;transition:transform .15s,filter .15s,opacity .15s}
+.action:hover:not(:disabled),.navbtn:hover,.theme-tile:hover,.pill:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.action.primary{background:var(--accent);color:var(--accent-text);border-color:transparent;min-width:130px}
+.action:disabled{opacity:.38;cursor:not-allowed;transform:none}
+
+.setting-row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.time-input{width:84px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);padding:11px;text-align:center;font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums}
+.time-input:disabled{opacity:.45;cursor:not-allowed}
+.field{display:grid;gap:6px;color:var(--muted);font-size:.72rem;font-weight:700;text-align:center;letter-spacing:.08em}
+
+/* Pomodoro Extras */
+.pomo-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pomo-stats{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:.86rem;color:var(--muted)}
+.pomo-count{font-weight:700;color:var(--text);background:var(--panel2);padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+.toggle-label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-weight:600}
+.toggle-label input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+
+/* Lap Table */
+.laps{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+.laps-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.laps h3{font-size:.9rem;margin:0}
+.lap-scroll{max-height:230px;overflow-y:auto;padding-right:4px}
+.lap-row{display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted)}
+.lap-row.head{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding-bottom:6px}
+.lap-row span:nth-child(2){text-align:center}
+.lap-row span:last-child{text-align:right;color:var(--text);font-weight:600}
+.badge{font-size:.7rem;padding:2px 7px;border-radius:6px;margin-left:6px;font-weight:700}
+.badge.best{background:rgba(110,231,183,.16);color:var(--good)}
+.badge.worst{background:rgba(253,164,175,.16);color:var(--warn)}
+
+.hidden{display:none!important}
+.clock-date{text-align:center;color:var(--muted);font-size:1.05rem;margin-top:6px}
+.theme-panel h2{font-size:1.05rem;margin:0 0 12px}
+.theme-panel{margin-top:24px}
+.choice-row{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:9px 15px;background:var(--panel2);color:var(--text);cursor:pointer;font-weight:700;font-size:.86rem;transition:.15s}
+.pill.selected{outline:2px solid var(--accent);background:var(--panel2)}
+
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme-tile{min-height:90px;border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;color:#fff;font-weight:800;display:flex;align-items:end;cursor:pointer;text-shadow:0 1px 5px #0009;background-size:cover;transition:.15s}
+.theme-tile[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.t-cute{background:linear-gradient(135deg,#ffb8d3,#c7b9ff)}
+.t-colours{background:linear-gradient(135deg,#ff8297,#ffc56c,#65cdbd)}
+.t-gothic{background:linear-gradient(135deg,#5a365e,#15121d)}
+.t-aesthetic{background:linear-gradient(135deg,#ead7c4,#b8c9c1)}
+.t-dark{background:linear-gradient(135deg,#39364f,#10101a)}
+.t-motivated{background:linear-gradient(135deg,#f6a56d,#d46b65,#48547b)}
+
+.clock-face{text-align:center;padding:24px 0}
+footer{text-align:center;color:var(--muted);font-size:.76rem;padding:8px}
+.shortcut{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:16px}
+.key{border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:3px 8px;color:var(--muted);font-size:.72rem;font-weight:600}
+.fullscreen-btn{display:block;margin:0 auto}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(10px);background:#211b31;color:#fff;padding:11px 18px;border-radius:99px;box-shadow:var(--shadow);font-size:.85rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:640px){
+  .shell{width:min(100% - 20px,940px);padding-top:18px}
+  .status{display:none}
+  nav{gap:3px;padding:5px}
+  .navbtn{font-size:.74rem;padding:11px 2px}
+  .theme-grid{grid-template-columns:repeat(2,1fr)}
+  .card{border-radius:20px;padding:20px 15px}
+  .action{padding:11px 14px;font-size:.9rem}
+}
+</style>
+</head>
+<body data-theme="dark">
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="logo">◷</div>
+      <div>
+        <h1>TimeMaster</h1>
+        <div class="tagline">YOUR TIME. YOUR CONTROL.</div>
+      </div>
+    </div>
+    <div class="status" id="status"><span class="status-dot"></span><span id="statusText">READY</span></div>
+  </header>
+
+  <nav aria-label="Main navigation">
+    <button class="navbtn active" data-page="stopwatch">◷ Stopwatch</button>
+    <button class="navbtn" data-page="countdown">⌛ Countdown</button>
+    <button class="navbtn" data-page="pomodoro">🍅 Pomodoro</button>
+    <button class="navbtn" data-page="time">◉ Time</button>
+    <button class="navbtn" data-page="themes">✿ Themes</button>
+  </nav>
+
+  <main>
+    <!-- STOPWATCH -->
+    <section id="stopwatch" class="page">
+      <div class="card">
+        <div class="eyebrow">Stopwatch</div>
+        <div class="display" id="swDisplay">00:00:00<span style="font-size:.38em;color:var(--muted)">.00</span></div>
+        <div class="subdisplay">Hours · Minutes · Seconds · Hundredths</div>
+        <div class="controls">
+          <button class="action primary" id="swStart">▶ Start</button>
+          <button class="action" id="swPause" disabled>Ⅱ Pause</button>
+          <button class="action" id="swReset" disabled>↺ Reset</button>
+          <button class="action" id="lapBtn" disabled>⚑ Lap</button>
+        </div>
+        <div class="laps" id="lapBox">
+          <div class="laps-header">
+            <h3>Lap History</h3>
+            <span class="subdisplay" id="lapCount" style="font-size:.8rem">0 laps</span>
+          </div>
+          <div class="lap-scroll" id="lapList">
+            <div class="subdisplay" style="padding:14px 0">Press Start, then hit Lap (or L) to record splits.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COUNTDOWN -->
+    <section id="countdown" class="page hidden">
+      <div class="card">
+        <div class="eyebrow">Countdown Timer</div>
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
+            <circle class="ring-fg" id="cdRing" cx="60" cy="60" r="54" stroke-dasharray="339.292" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="ring-inner">
+            <div class="display" id="cdDisplay">00:05:00</div>
+            <div class="subdisplay" id="cdHint" style="margin-top:6px;font-size:.8rem">Ready to start</div>
+          </div>
+        </div>
+
+        <div class="setting-row" id="durationFields">
+          <label class="field">HOURS<input class="time-input" id="hours" type="number" min="0" max="999" value="0"></label>
+          <label class="field">MINUTES<input class="time-input" id="minutes" type="number" min="0" max="59" value="5"></label>
+          <label class="field">SECONDS<input class="time-input" id="seconds" type="number" min="0" max="59" value="0"></label>
+        </div>
+
+        <div class="controls">
+          <button class="action primary" id="cdStart">▶ Start</button>
+          <button class="action" id="cdPause" disabled>Ⅱ Pause</button>
+          <button class="action" id="cdReset">↺ Reset</button>
+        </div>
+
+        <div class="setting-row">
+          <span class="subdisplay">Quick set:</span>
+          <button class="pill preset" data-min="1">1m</button>
+          <button class="pill preset" data-min="5">5m</button>
+          <button class="pill preset" data-min="15">15m</button>
+          <button class="pill preset" data-min="25">25m</button>
+          <button class="pill preset" data-min="45">45m</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- POMODORO -->
+    <section id="pomodoro" class="page hidden">
+      <div class="card">
+        <div class="eyebrow" id="pomoPhaseLabel">Focus Session</div>
+        <div class="pomo-tabs">
+          <button class="pill selected" data-pomo="focus">Focus (25m)</button>
+          <button class="pill" data-pomo="short">Short Break (5m)</button>
+          <button class="pill" data-pomo="long">Long Break (15m)</button>
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
+            <circle class="ring-fg" id="pomoRing" cx="60" cy="60" r="54" stroke-dasharray="339.292" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="ring-inner">
+            <div class="display" id="pomoDisplay">25:00</div>
+            <div class="subdisplay" id="pomoHint" style="margin-top:6px;font-size:.8rem">Time to focus!</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="action primary" id="pomoStart">▶ Start</button>
+          <button class="action" id="pomoPause" disabled>Ⅱ Pause</button>
+          <button class="action" id="pomoReset">↺ Reset</button>
+          <button class="action" id="pomoSkip" title="Skip to next phase">⏭ Skip</button>
+        </div>
+
+        <div class="pomo-stats">
+          <span class="pomo-count" id="pomoCompleted">🍅 0 sessions completed</span>
+          <label class="toggle-label">
+            <input type="checkbox" id="pomoAutoCycle" checked>
+            Auto-start next phase
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOCAL TIME -->
+    <section id="time" class="page hidden">
+      <div class="card clock-face">
+        <div class="eyebrow">Your Local Time</div>
+        <div class="display" id="clockDisplay">--:--:--</div>
+        <div class="clock-date" id="clockDate"></div>
+        <div class="controls" style="margin-top:20px">
+          <button class="pill selected" id="fmt24">24-Hour</button>
+          <button class="pill" id="fmt12">12-Hour</button>
+        </div>
+        <p class="subdisplay" style="margin-top:20px">Take a breath. Make this moment count.</p>
+      </div>
+    </section>
+
+    <!-- THEMES & SETTINGS -->
+    <section id="themes" class="page hidden">
+      <div class="card theme-panel" style="margin-top:0">
+        <div class="eyebrow" style="text-align:left">Make It Yours</div>
+        <h2 style="margin-top:10px">Display mode</h2>
+        <div class="choice-row">
+          <button class="pill selected" id="darkMode">☾ Dark mode</button>
+          <button class="pill" id="lightMode">☀ Light mode</button>
+        </div>
+
+        <h2>Choose your background</h2>
+        <div class="theme-grid">
+          <button class="theme-tile t-cute" data-theme-choice="cute" aria-pressed="false">♡ Cute</button>
+          <button class="theme-tile t-colours" data-theme-choice="colours" aria-pressed="false">✿ Colours</button>
+          <button class="theme-tile t-gothic" data-theme-choice="gothic" aria-pressed="false">☾ Gothic</button>
+          <button class="theme-tile t-aesthetic" data-theme-choice="aesthetic" aria-pressed="false">✧ Aesthetic</button>
+          <button class="theme-tile t-dark" data-theme-choice="dark" aria-pressed="true">● Dark</button>
+          <button class="theme-tile t-motivated" data-theme-choice="motivated" aria-pressed="false">✦ Motivated</button>
+        </div>
+
+        <div class="theme-panel">
+          <h2>Timer alert sound</h2>
+          <div class="choice-row" style="margin-bottom:12px">
+            <button class="pill selected" id="soundOn">♫ Sound on</button>
+            <button class="pill" id="soundOff">✕ Sound off</button>
+          </div>
+          <div class="choice-row">
+            <button class="pill selected" data-tone="chime">✨ Uplifting Chime</button>
+            <button class="pill" data-tone="bell">🔔 Soft Bell</button>
+            <button class="pill" data-tone="beep">📟 Digital Beep</button>
+            <button class="pill" data-tone="gong">🪷 Zen Gong</button>
+          </div>
+          <p class="subdisplay" style="text-align:left">Click any tone above to preview and select it for Countdown and Pomodoro alerts.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="card" style="padding:16px 20px">
+    <button class="action fullscreen-btn" id="bottomFullscreen">⛶ Fullscreen</button>
+    <div class="shortcut">
+      <span class="key">Space Start/Pause</span>
+      <span class="key">S Start</span>
+      <span class="key">P Pause</span>
+      <span class="key">R Reset</span>
+      <span class="key">L Lap</span>
+      <span class="key">F Fullscreen</span>
+    </div>
+  </div>
+  <footer>TimeMaster · Make every second count.</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const RING_CIRC = 2 * Math.PI * 54;
+
+let page = 'stopwatch';
+
+// Stopwatch state
+let swRunning = false, swElapsed = 0, swStarted = 0, swFrame = null, laps = [];
+
+// Countdown state
+let cdRunning = false, cdRemaining = 300000, cdInitial = 300000, cdEnd = 0, cdFrame = null;
+
+// Pomodoro state
+const POMO_DURATIONS = { focus: 25 * 60000, short: 5 * 60000, long: 15 * 60000 };
+let pomoMode = 'focus';
+let pomoRunning = false, pomoRemaining = POMO_DURATIONS.focus, pomoInitial = POMO_DURATIONS.focus, pomoEnd = 0, pomoFrame = null;
+let pomoSessions = 0;
+
+// Preferences
+let soundEnabled = true, selectedTone = 'chime', use24Hour = true, audioCtx = null;
+
+// Formatting helpers
+function fmt(ms, hundredths = false, omitHoursIfZero = false) {
+  ms = Math.max(0, ms);
+  const cs = Math.floor(ms / 10) % 100;
+  const total = Math.floor(ms / 1000);
+  const s = total % 60;
+  const m = Math.floor(total / 60) % 60;
+  const h = Math.floor(total / 3600);
+  const mmss = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const base = (omitHoursIfZero && h === 0) ? mmss : `${String(h).padStart(2, '0')}:${mmss}`;
+  return hundredths ? `${base}<span style="font-size:.38em;color:var(--muted)">.${String(cs).padStart(2, '0')}</span>` : base;
+}
+
+function setStatus(text, state = '') {
+  $('statusText').textContent = text;
+  $('status').className = 'status ' + state;
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function updateTitle() {
+  if (swRunning) {
+    document.title = `${fmt(swElapsed + performance.now() - swStarted)} — Stopwatch`;
+  } else if (cdRunning) {
+    document.title = `${fmt(Math.max(0, cdEnd - Date.now()))} — Countdown`;
+  } else if (pomoRunning) {
+    const label = pomoMode === 'focus' ? 'Focus' : 'Break';
+    document.title = `${fmt(Math.max(0, pomoEnd - Date.now()), false, true)} — ${label}`;
+  } else {
+    document.title = 'TimeMaster — Make Every Second Count';
+  }
+}
+
+// --- STOPWATCH ---
+function updateSWButtons() {
+  $('swStart').disabled = swRunning;
+  $('swStart').textContent = (!swRunning && swElapsed > 0) ? '▶ Resume' : '▶ Start';
+  $('swPause').disabled = !swRunning;
+  $('swReset').disabled = !swRunning && swElapsed === 0;
+  $('lapBtn').disabled = !swRunning;
+}
+
+function renderSW() {
+  $('swDisplay').innerHTML = fmt(swElapsed + (swRunning ? performance.now() - swStarted : 0), true);
+  if (swRunning) updateTitle();
+}
+
+function swTick() {
+  renderSW();
+  if (swRunning) swFrame = requestAnimationFrame(swTick);
+}
+
+function startSW() {
+  if (swRunning) return;
+  swRunning = true;
+  swStarted = performance.now();
+  setStatus('STOPWATCH RUNNING', 'running');
+  updateSWButtons();
+  swTick();
+}
+
+function pauseSW() {
+  if (!swRunning) return;
+  swElapsed += performance.now() - swStarted;
+  swRunning = false;
+  cancelAnimationFrame(swFrame);
+  renderSW();
+  setStatus('PAUSED', 'paused');
+  updateSWButtons();
+  updateTitle();
+}
+
+function resetSW() {
+  pauseSW();
+  swElapsed = 0;
+  laps = [];
+  renderSW();
+  renderLaps();
+  setStatus('READY');
+  updateSWButtons();
+  updateTitle();
+}
+
+function recordLap() {
+  if (page !== 'stopwatch' || !swRunning) {
+    toast('Start the stopwatch to record a lap');
+    return;
+  }
+  const totalMs = swElapsed + (performance.now() - swStarted);
+  const prevTotal = laps.length ? laps[0].total : 0;
+  const splitMs = totalMs - prevTotal;
+  laps.unshift({ total: totalMs, split: splitMs });
+  renderLaps();
+}
+
+function renderLaps() {
+  $('lapCount').textContent = `${laps.length} ${laps.length === 1 ? 'lap' : 'laps'}`;
+  if (!laps.length) {
+    $('lapList').innerHTML = '<div class="subdisplay" style="padding:14px 0">Press Start, then hit Lap (or L) to record splits.</div>';
+    return;
+  }
+  let minSplit = Infinity, maxSplit = -Infinity;
+  if (laps.length >= 2) {
+    laps.forEach(l => {
+      if (l.split < minSplit) minSplit = l.split;
+      if (l.split > maxSplit) maxSplit = l.split;
+    });
+  }
+  const header = `<div class="lap-row head"><span>Lap</span><span>Split</span><span>Total</span></div>`;
+  const rows = laps.map((l, i) => {
+    const num = laps.length - i;
+    let badge = '';
+    if (laps.length >= 2 && l.split === minSplit) badge = '<span class="badge best">Fastest</span>';
+    else if (laps.length >= 2 && l.split === maxSplit) badge = '<span class="badge worst">Slowest</span>';
+    return `<div class="lap-row">
+      <span>#${num}${badge}</span>
+      <span>+${fmt(l.split, true)}</span>
+      <span>${fmt(l.total, true)}</span>
+    </div>`;
+  }).join('');
+  $('lapList').innerHTML = header + rows;
+}
+
+// --- COUNTDOWN ---
+function readDuration() {
+  const h = Math.max(0, Math.min(999, Number($('hours').value) || 0));
+  const m = Math.max(0, Math.min(59, Number($('minutes').value) || 0));
+  const s = Math.max(0, Math.min(59, Number($('seconds').value) || 0));
+  return (h * 3600 + m * 60 + s) * 1000;
+}
+
+function updateCDButtons() {
+  $('cdStart').disabled = cdRunning;
+  $('cdStart').textContent = (!cdRunning && cdRemaining > 0 && cdRemaining < cdInitial) ? '▶ Resume' : '▶ Start';
+  $('cdPause').disabled = !cdRunning;
+  $('durationFields').querySelectorAll('input').forEach(inp => inp.disabled = cdRunning);
+}
+
+function updateCD() {
+  const left = cdRunning ? Math.max(0, cdEnd - Date.now()) : cdRemaining;
+  $('cdDisplay').textContent = fmt(left);
+
+  const ratio = cdInitial > 0 ? Math.max(0, Math.min(1, left / cdInitial)) : 0;
+  $('cdRing').style.strokeDashoffset = RING_CIRC * (1 - ratio);
+
+  if (cdRunning) updateTitle();
+
+  if (cdRunning && left <= 0) {
+    cdRunning = false;
+    cdRemaining = 0;
+    cancelAnimationFrame(cdFrame);
+    setStatus('FINISHED');
+    $('cdHint').textContent = "Time's up! Great job.";
+    updateCDButtons();
+    updateTitle();
+    if (soundEnabled) playAlert();
+    toast("Countdown finished!");
+    return;
+  }
+  if (cdRunning) cdFrame = requestAnimationFrame(updateCD);
+}
+
+function startCD() {
+  if (cdRunning) return;
+  if (cdRemaining <= 0) {
+    cdRemaining = readDuration();
+    cdInitial = cdRemaining;
+  }
+  if (cdRemaining <= 0) {
+    toast('Set a duration greater than 0');
+    return;
+  }
+  cdEnd = Date.now() + cdRemaining;
+  cdRunning = true;
+  setStatus('COUNTDOWN RUNNING', 'running');
+  $('cdHint').textContent = 'Counting down…';
+  updateCDButtons();
+  updateCD();
+}
+
+function pauseCD() {
+  if (!cdRunning) return;
+  cdRemaining = Math.max(0, cdEnd - Date.now());
+  cdRunning = false;
+  cancelAnimationFrame(cdFrame);
+  updateCD();
+  setStatus('PAUSED', 'paused');
+  $('cdHint').textContent = 'Paused';
+  updateCDButtons();
+  updateTitle();
+}
+
+function resetCD() {
+  pauseCD();
+  cdRemaining = readDuration();
+  cdInitial = cdRemaining;
+  $('cdHint').textContent = 'Ready to start';
+  updateCD();
+  setStatus('READY');
+  updateCDButtons();
+  updateTitle();
+}
+
+// --- POMODORO ---
+function switchPomoMode(mode, autoStart = false) {
+  pomoRunning = false;
+  cancelAnimationFrame(pomoFrame);
+  pomoMode = mode;
+  pomoInitial = POMO_DURATIONS[mode];
+  pomoRemaining = pomoInitial;
+
+  document.querySelectorAll('[data-pomo]').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.pomo === mode);
+  });
+
+  const isBreak = mode !== 'focus';
+  $('pomoRing').classList.toggle('break-mode', isBreak);
+  $('pomoPhaseLabel').textContent = mode === 'focus' ? 'Focus Session' : (mode === 'short' ? 'Short Break' : 'Long Break');
+  $('pomoHint').textContent = mode === 'focus' ? 'Time to focus!' : 'Step back and recharge.';
+
+  updatePomoUI();
+  updatePomoButtons();
+  setStatus('READY');
+  updateTitle();
+
+  if (autoStart) startPomo();
+}
+
+function updatePomoButtons() {
+  $('pomoStart').disabled = pomoRunning;
+  $('pomoStart').textContent = (!pomoRunning && pomoRemaining > 0 && pomoRemaining < pomoInitial) ? '▶ Resume' : '▶ Start';
+  $('pomoPause').disabled = !pomoRunning;
+}
+
+function updatePomoUI() {
+  const left = pomoRunning ? Math.max(0, pomoEnd - Date.now()) : pomoRemaining;
+  $('pomoDisplay').textContent = fmt(left, false, true);
+
+  const ratio = pomoInitial > 0 ? Math.max(0, Math.min(1, left / pomoInitial)) : 0;
+  $('pomoRing').style.strokeDashoffset = RING_CIRC * (1 - ratio);
+
+  if (pomoRunning) updateTitle();
+
+  if (pomoRunning && left <= 0) {
+    pomoRunning = false;
+    pomoRemaining = 0;
+    cancelAnimationFrame(pomoFrame);
+    if (soundEnabled) playAlert();
+
+    let nextMode = 'focus';
+    if (pomoMode === 'focus') {
+      pomoSessions++;
+      $('pomoCompleted').textContent = `🍅 ${pomoSessions} ${pomoSessions === 1 ? 'session' : 'sessions'} completed`;
+      nextMode = (pomoSessions % 4 === 0) ? 'long' : 'short';
+      toast(nextMode === 'long' ? '4 sessions done! Enjoy a 15m long break.' : 'Focus complete! Time for a 5m break.');
+    } else {
+      nextMode = 'focus';
+      toast('Break over! Ready for your next focus session.');
+    }
+
+    const shouldAuto = $('pomoAutoCycle').checked;
+    switchPomoMode(nextMode, shouldAuto);
+    return;
+  }
+
+  if (pomoRunning) pomoFrame = requestAnimationFrame(updatePomoUI);
+}
+
+function startPomo() {
+  if (pomoRunning) return;
+  if (pomoRemaining <= 0) {
+    pomoRemaining = pomoInitial;
+  }
+  pomoEnd = Date.now() + pomoRemaining;
+  pomoRunning = true;
+  setStatus(pomoMode === 'focus' ? 'POMODORO FOCUS' : 'POMODORO BREAK', 'running');
+  $('pomoHint').textContent = pomoMode === 'focus' ? 'Stay focused…' : 'Relaxing…';
+  updatePomoButtons();
+  updatePomoUI();
+}
+
+function pausePomo() {
+  if (!pomoRunning) return;
+  pomoRemaining = Math.max(0, pomoEnd - Date.now());
+  pomoRunning = false;
+  cancelAnimationFrame(pomoFrame);
+  updatePomoUI();
+  setStatus('PAUSED', 'paused');
+  $('pomoHint').textContent = 'Paused';
+  updatePomoButtons();
+  updateTitle();
+}
+
+function resetPomo() {
+  pausePomo();
+  pomoRemaining = pomoInitial;
+  $('pomoHint').textContent = pomoMode === 'focus' ? 'Time to focus!' : 'Step back and recharge.';
+  updatePomoUI();
+  setStatus('READY');
+  updatePomoButtons();
+  updateTitle();
+}
+
+function skipPomo() {
+  const nextMode = pomoMode === 'focus' ? ((pomoSessions + 1) % 4 === 0 ? 'long' : 'short') : 'focus';
+  switchPomoMode(nextMode, false);
+  toast(`Switched to ${nextMode === 'focus' ? 'Focus' : (nextMode === 'short' ? 'Short Break' : 'Long Break')}`);
+}
+
+// --- CUSTOM SYNTHESIZED ALARM TONES ---
+function playAlert(toneOverride = null) {
+  const tone = toneOverride || selectedTone;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    if (tone === 'chime') {
+      // Uplifting ascending triad
+      [0, 0.18, 0.36].forEach((delay, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = [587.33, 739.99, 880][i]; // D5, F#5, A5
+        g.gain.setValueAtTime(0.0001, now + delay);
+        g.gain.exponentialRampToValueAtTime(0.2, now + delay + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.45);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + delay);
+        o.stop(now + delay + 0.48);
+      });
+    } else if (tone === 'bell') {
+      // Soft bell with harmonic overtone
+      [523.25, 1046.5].forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(i === 0 ? 0.22 : 0.07, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now);
+        o.stop(now + 1.15);
+      });
+    } else if (tone === 'beep') {
+      // Classic crisp digital watch double-beep
+      [0, 0.14, 0.38, 0.52].forEach(delay => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.value = 960;
+        g.gain.setValueAtTime(0.0001, now + delay);
+        g.gain.linearRampToValueAtTime(0.09, now + delay + 0.01);
+        g.gain.linearRampToValueAtTime(0.0001, now + delay + 0.09);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + delay);
+        o.stop(now + delay + 0.1);
+      });
+    } else if (tone === 'gong') {
+      // Deep resonant Zen gong
+      [196, 293.66].forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = i === 0 ? 'sine' : 'triangle';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(i === 0 ? 0.28 : 0.08, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now);
+        o.stop(now + 1.85);
+      });
+    }
+  } catch (e) {
+    toast('Audio blocked by browser');
+  }
+}
+
+// --- NAVIGATION & EVENT BINDINGS ---
+function showPage(p) {
+  page = p;
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== p));
+  document.querySelectorAll('.navbtn').forEach(el => el.classList.toggle('active', el.dataset.page === p));
+}
+
+document.querySelectorAll('.navbtn').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+
+$('swStart').onclick = startSW;
+$('swPause').onclick = pauseSW;
+$('swReset').onclick = resetSW;
+$('lapBtn').onclick = recordLap;
+
+$('cdStart').onclick = startCD;
+$('cdPause').onclick = pauseCD;
+$('cdReset').onclick = resetCD;
+
+$('pomoStart').onclick = startPomo;
+$('pomoPause').onclick = pausePomo;
+$('pomoReset').onclick = resetPomo;
+$('pomoSkip').onclick = skipPomo;
+document.querySelectorAll('[data-pomo]').forEach(b => b.onclick = () => switchPomoMode(b.dataset.pomo, false));
+
+$('durationFields').querySelectorAll('input').forEach(inp => {
+  inp.addEventListener('change', () => {
+    if (!cdRunning) {
+      cdRemaining = readDuration();
+      cdInitial = cdRemaining;
+      updateCD();
+      updateCDButtons();
+    }
+  });
+});
+
+document.querySelectorAll('.preset').forEach(b => {
+  b.onclick = () => {
+    if (cdRunning) pauseCD();
+    const mins = Number(b.dataset.min);
+    $('hours').value = 0;
+    $('minutes').value = mins;
+    $('seconds').value = 0;
+    cdRemaining = mins * 60000;
+    cdInitial = cdRemaining;
+    $('cdHint').textContent = 'Ready to start';
+    updateCD();
+    updateCDButtons();
+    toast(`${mins} minute timer set`);
+  };
+});
+
+function clock() {
+  const d = new Date();
+  $('clockDisplay').textContent = d.toLocaleTimeString([], { hour12: !use24Hour });
+  $('clockDate').textContent = d.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  setTimeout(clock, 250);
+}
+clock();
+
+$('fmt24').onclick = () => { use24Hour = true; $('fmt24').classList.add('selected'); $('fmt12').classList.remove('selected'); clock(); };
+$('fmt12').onclick = () => { use24Hour = false; $('fmt12').classList.add('selected'); $('fmt24').classList.remove('selected'); clock(); };
+
+// --- FULLSCREEN ---
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (e) {
+    toast('Fullscreen unavailable');
+  }
+}
+$('bottomFullscreen').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', () => {
+  $('bottomFullscreen').textContent = document.fullscreenElement ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+});
+
+// --- PREFERENCES & PERSISTENCE ---
+function savePrefs() {
+  try {
+    localStorage.setItem('tm_prefs', JSON.stringify({
+      theme: document.body.dataset.theme,
+      light: document.body.classList.contains('light'),
+      sound: soundEnabled,
+      tone: selectedTone
+    }));
+  } catch (e) {}
+}
+
+function setMode(light) {
+  document.body.classList.toggle('light', light);
+  $('darkMode').classList.toggle('selected', !light);
+  $('lightMode').classList.toggle('selected', light);
+  savePrefs();
+}
+
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-choice]').forEach(x => {
+    x.setAttribute('aria-pressed', String(x.dataset.themeChoice === theme));
+  });
+  savePrefs();
+}
+
+function setSound(on) {
+  soundEnabled = on;
+  $('soundOn').classList.toggle('selected', on);
+  $('soundOff').classList.toggle('selected', !on);
+  savePrefs();
+}
+
+function setTone(tone, preview = false) {
+  selectedTone = tone;
+  document.querySelectorAll('[data-tone]').forEach(b => {
+    b.classList.toggle('selected', b.dataset.tone === tone);
+  });
+  savePrefs();
+  if (preview) playAlert(tone);
+}
+
+$('darkMode').onclick = () => setMode(false);
+$('lightMode').onclick = () => setMode(true);
+document.querySelectorAll('[data-theme-choice]').forEach(b => b.onclick = () => setTheme(b.dataset.themeChoice));
+$('soundOn').onclick = () => setSound(true);
+$('soundOff').onclick = () => setSound(false);
+document.querySelectorAll('[data-tone]').forEach(b => b.onclick = () => setTone(b.dataset.tone, true));
+
+// Load saved preferences
+try {
+  const saved = JSON.parse(localStorage.getItem('tm_prefs'));
+  if (saved) {
+    if (saved.theme) setTheme(saved.theme);
+    if (typeof saved.light === 'boolean') setMode(saved.light);
+    if (typeof saved.sound === 'boolean') setSound(saved.sound);
+    if (saved.tone) setTone(saved.tone, false);
+  }
+} catch (e) {}
+
+// --- KEYBOARD SHORTCUTS ---
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target.isContentEditable) return;
+
+  const k = e.key.toLowerCase();
+  if (k === 'f') { e.preventDefault(); toggleFullscreen(); return; }
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (page === 'stopwatch') swRunning ? pauseSW() : startSW();
+    else if (page === 'countdown') cdRunning ? pauseCD() : startCD();
+    else if (page === 'pomodoro') pomoRunning ? pausePomo() : startPomo();
+    return;
+  }
+  if (k === 's') {
+    if (page === 'stopwatch') startSW();
+    else if (page === 'countdown') startCD();
+    else if (page === 'pomodoro') startPomo();
+  }
+  if (k === 'p') {
+    if (page === 'stopwatch') pauseSW();
+    else if (page === 'countdown') pauseCD();
+    else if (page === 'pomodoro') pausePomo();
+  }
+  if (k === 'r') {
+    if (page === 'stopwatch') resetSW();
+    else if (page === 'countdown') resetCD();
+    else if (page === 'pomodoro') resetPomo();
+  }
+  if (k === 'l') { recordLap(); }
+});
+
+renderSW();
+updateSWButtons();
+updateCD();
+updateCDButtons();
+updatePomoUI();
+updatePomoButtons();
+</script>
+</body>
+</html>
+
